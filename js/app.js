@@ -2220,7 +2220,7 @@ const App = {
     SUDOKU_DIFF: 'hard',
     // 成功提交后对应星星：四宫1 / 六宫2 / 九宫3
     // 应用版本号（每次发布与 index.html 的 ?v= 一起更新，设置页可查看）
-    APP_VERSION: 'v103',
+    APP_VERSION: 'v104',
     SUDOKU_STARS: { 4: 1, 6: 2, 9: 3 },
     // 每日最多挑战次数（提交失败可重试，成功即止）
     SUDOKU_MAX_ATTEMPTS: 3,

@@ -124,26 +124,49 @@ const Storage = {
                         checkinChanged = true;
                     });
 
-                    // 迁移：将运动分类的排序同步为默认顺序（保留用户自定义项在末尾）
-                    const sportDefault = DEFAULT_CHECKIN_CATEGORIES.find(dc => dc.name === '运动');
-                    const sportCat = cats.find(c => c.name === '运动');
-                    if (sportDefault && sportCat && Array.isArray(sportCat.items)) {
-                        const orderMap = new Map(sportDefault.items.map((di, idx) => [di.name, idx]));
+                    // 迁移：将语文/英语/运动分类的任务顺序同步为默认顺序（保留用户自定义项在末尾）
+                    // 保证新增任务（如「一段3分钟的朗读」）在旧数据里也显示在默认位置
+                    ['语文', '英语', '运动'].forEach(catName => {
+                        const defCat = DEFAULT_CHECKIN_CATEGORIES.find(dc => dc.name === catName);
+                        const curCat = cats.find(c => c.name === catName);
+                        if (!defCat || !curCat || !Array.isArray(curCat.items)) return;
+                        const orderMap = new Map(defCat.items.map((di, idx) => [di.name, idx]));
                         const defaultItems = [];
                         const customItems = [];
-                        sportCat.items.forEach(it => {
+                        curCat.items.forEach(it => {
                             if (orderMap.has(it.name)) defaultItems.push(it);
                             else customItems.push(it);
                         });
                         defaultItems.sort((a, b) => orderMap.get(a.name) - orderMap.get(b.name));
                         const newItems = defaultItems.concat(customItems);
-                        if (sportCat.items.length !== newItems.length || sportCat.items.some((it, i) => it.name !== newItems[i].name)) {
-                            sportCat.items = newItems;
+                        if (curCat.items.length !== newItems.length || curCat.items.some((it, i) => it.name !== newItems[i].name)) {
+                            curCat.items = newItems;
                             checkinChanged = true;
                         }
-                    }
+                    });
                 });
                 if (checkinChanged) this.saveDB(db);
+            }
+
+            // 迁移：移除已下架的默认打卡任务（语文-课外阅读 / 英语-英语绘本5本），仅执行一次
+            // 只改分类配置，不动历史打卡记录与已发放的星星，也不影响家长后续自定义
+            if (!db.globalConfig.checkinRemovedV104 && db.childrenData) {
+                const removedMap = { '语文': '课外阅读', '英语': '英语绘本5本' };
+                let removedChanged = false;
+                Object.keys(db.childrenData).forEach(cid => {
+                    const cats = db.childrenData[cid].checkinCategories;
+                    if (!Array.isArray(cats)) return;
+                    cats.forEach(cat => {
+                        const target = removedMap[cat.name];
+                        if (!target || !Array.isArray(cat.items)) return;
+                        const before = cat.items.length;
+                        cat.items = cat.items.filter(it => it.name !== target);
+                        if (cat.items.length !== before) removedChanged = true;
+                    });
+                });
+                if (removedChanged) this.saveDB(db);
+                db.globalConfig.checkinRemovedV104 = true;
+                this.saveDB(db);
             }
 
             // 迁移：打卡任务奖励星数按最新默认规则统一更新（仅执行一次；不影响已发放星星，也不覆盖家长后续自定义）

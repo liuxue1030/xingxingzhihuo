@@ -1931,7 +1931,7 @@ ________，雨不停地下着。
 const DEFAULT_CHECKIN_CATEGORIES = [
     {
         name: "语文", icon: "📖", items: [
-            { name: "课外阅读", stars: 1 },
+            { name: "一段3分钟的朗读", stars: 5 },
             { name: "课后作业", stars: 1 },
             { name: "做一套试卷", stars: 3 },
             { name: "汉字字帖", stars: 1 },
@@ -1941,7 +1941,7 @@ const DEFAULT_CHECKIN_CATEGORIES = [
     {
         name: "英语", icon: "🔤", items: [
             { name: "课后作业", stars: 1 },
-            { name: "英语绘本5本", stars: 2 },
+            { name: "一段3分钟的朗读", stars: 5 },
             { name: "做一套试卷", stars: 3 },
             { name: "英文字帖", stars: 1 },
             { name: "一起作业APP", stars: 1 }
