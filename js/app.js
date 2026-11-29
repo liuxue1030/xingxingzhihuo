@@ -777,7 +777,7 @@ const App = {
             { id: 'engUnitTest', icon: '📝', name: '英语课本测试', desc: '随机10题·每题2次机会' },
             { id: 'idiom', icon: '📖', name: '成语小测验', desc: '成语释义' },
             { id: 'sentenceMake', icon: '💬', name: '看词造句', desc: '每天5题，用词造句' },
-            { id: 'mathMul', icon: '✖️', name: '数学乘法测试', desc: '个位数乘法' },
+            { id: 'mathMul', icon: '✖️', name: '数学乘法测试', desc: '两位数 × 一位数' },
             { id: 'mathDiv', icon: '➗', name: '数学除法测试', desc: '个位数除法' },
             { id: 'sudoku', icon: '🔢', name: '数独游戏', desc: '四宫/六宫/九宫·每日一战' }
         ];
@@ -961,10 +961,11 @@ const App = {
     },
 
     genMathMulQuiz() {
+        // 两位数 × 一位数（如 24 × 5），不再出两个一位数相乘
         const questions = [];
         for (let i = 0; i < 10; i++) {
-            const a = Math.floor(Math.random() * 9) + 1;
-            const b = Math.floor(Math.random() * 9) + 1;
+            const a = Math.floor(Math.random() * 90) + 10; // 两位数 10-99
+            const b = Math.floor(Math.random() * 8) + 2;   // 一位数 2-9（排除 ×1 的无效题）
             questions.push({
                 type: 'mathMul',
                 question: `${a} × ${b} = ?`,
@@ -2219,7 +2220,7 @@ const App = {
     SUDOKU_DIFF: 'hard',
     // 成功提交后对应星星：四宫1 / 六宫2 / 九宫3
     // 应用版本号（每次发布与 index.html 的 ?v= 一起更新，设置页可查看）
-    APP_VERSION: 'v102',
+    APP_VERSION: 'v103',
     SUDOKU_STARS: { 4: 1, 6: 2, 9: 3 },
     // 每日最多挑战次数（提交失败可重试，成功即止）
     SUDOKU_MAX_ATTEMPTS: 3,
