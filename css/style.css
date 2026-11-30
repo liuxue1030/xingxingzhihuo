@@ -2346,7 +2346,8 @@ input[type="file"] {
 }
 
 .record-btn.recording {
-    animation: pulse 1s infinite;
+    /* 不用 transform 缩放动画：iOS Safari 上动画中的圆形按钮点击可能落空，导致「停止录音」点不动 */
+    animation: pulseRecord 1s infinite;
 }
 
 @keyframes pulse {

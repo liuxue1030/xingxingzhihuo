@@ -1925,42 +1925,36 @@ const App = {
 
         const recognition = new SpeechRecognition();
         recognition.lang = 'en-US';
-        recognition.interimResults = false;
+        // 开启中间结果：即使 iOS Safari 的 stop()/abort() 丢失最终结果，也能拿到已朗读的内容
+        recognition.interimResults = true;
         recognition.maxAlternatives = 1;
         recognition.continuous = true;
 
         let recognizedText = '';
         let gotResult = false;
         let fatalError = null;
+        let finished = false;          // 保证一次录音只结算一次
+        let abortTimer = null;
+        let finalTimer = null;
 
         // 进入录音状态，按钮变成"停止录音"
         btn.classList.add('recording');
         btn.disabled = false;
         btn.innerHTML = '<span>⏹</span><span>停止录音</span>';
-        btn.onclick = () => {
-            if (btn.classList.contains('recording')) {
-                try { recognition.stop(); } catch(e) {}
-            }
-        };
 
-        recognition.onresult = (event) => {
-            gotResult = true;
-            let text = '';
-            for (let i = 0; i < event.results.length; i++) {
-                text += event.results[i][0].transcript + ' ';
-            }
-            recognizedText = text.toLowerCase().trim();
-        };
-
-        recognition.onerror = (event) => {
-            // 只有致命错误才在此处理，其他交给 onend
-            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-                fatalError = '请允许麦克风权限后重试';
-            }
-        };
-
-        recognition.onend = () => {
+        // 统一结算入口：onend、abort 兜底、超时兜底都走这里
+        const finalize = () => {
+            if (finished) return;
+            finished = true;
+            if (abortTimer) { clearTimeout(abortTimer); abortTimer = null; }
+            if (finalTimer) { clearTimeout(finalTimer); finalTimer = null; }
             btn.classList.remove('recording');
+            // 解绑，避免迟到的回调造成重复计数
+            try {
+                recognition.onresult = null;
+                recognition.onerror = null;
+                recognition.onend = null;
+            } catch (e) {}
 
             // 致命错误（如权限）
             if (fatalError) {
@@ -2021,9 +2015,47 @@ const App = {
             }
         };
 
+        // 点击「停止录音」：立即给出反馈，再尽力停止识别，最后强制结算
+        btn.onclick = () => {
+            if (finished || !btn.classList.contains('recording')) return;
+            btn.classList.remove('recording');
+            btn.innerHTML = '<span>⏳</span><span>评分中…</span>';
+            btn.onclick = null;                       // 防止重复点击导致重复计数
+            try { recognition.stop(); } catch (e) {}
+            // iOS Safari 的 stop() 常不触发 onend：先等一小段让最终结果回来，再 abort 兜底
+            abortTimer = setTimeout(() => {
+                if (finished) return;
+                try { recognition.abort(); } catch (e) {}
+            }, 400);
+            // 无论浏览器是否回调 onend，最多 1 秒一定出结果，界面不再卡在「停止录音」
+            finalTimer = setTimeout(() => finalize(), 1000);
+        };
+
+        recognition.onresult = (event) => {
+            let text = '';
+            for (let i = 0; i < event.results.length; i++) {
+                text += event.results[i][0].transcript + ' ';
+            }
+            recognizedText = text.toLowerCase().trim();
+            if (recognizedText) gotResult = true;
+        };
+
+        recognition.onerror = (event) => {
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                fatalError = '请允许麦克风权限后重试';
+                finalize();
+            }
+            // 其他错误（no-speech / audio-capture 等）交给 onend 或超时兜底处理
+        };
+
+        recognition.onend = () => finalize();
+
         try {
             recognition.start();
         } catch(e) {
+            if (abortTimer) clearTimeout(abortTimer);
+            if (finalTimer) clearTimeout(finalTimer);
+            finished = true;
             btn.classList.remove('recording');
             btn.disabled = false;
             btn.innerHTML = '<span>🎤</span><span>录音评分</span>';
@@ -2220,7 +2252,7 @@ const App = {
     SUDOKU_DIFF: 'hard',
     // 成功提交后对应星星：四宫1 / 六宫2 / 九宫3
     // 应用版本号（每次发布与 index.html 的 ?v= 一起更新，设置页可查看）
-    APP_VERSION: 'v104',
+    APP_VERSION: 'v105',
     SUDOKU_STARS: { 4: 1, 6: 2, 9: 3 },
     // 每日最多挑战次数（提交失败可重试，成功即止）
     SUDOKU_MAX_ATTEMPTS: 3,
